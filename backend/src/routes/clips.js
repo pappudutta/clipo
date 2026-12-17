@@ -20,9 +20,9 @@ const fmt = (s) => {
   return `${m}m${String(t % 60).padStart(2, '0')}s`;
 };
 
-// POST /api/clips  { url, start, end }  ->  202 { id }
+// POST /api/clips  { url, start, end, quality, format, fullVideo }  ->  202 { id }
 router.post('/', createLimiter, (req, res) => {
-  const { url, start, end, quality, format } = req.body || {};
+  const { url, start, end, quality, format, fullVideo } = req.body || {};
 
   const videoId = extractVideoId(url);
   if (!videoId) return res.status(400).json({ error: 'Please provide a valid YouTube video URL.' });
@@ -33,7 +33,8 @@ router.post('/', createLimiter, (req, res) => {
     return res.status(400).json({ error: 'Start and end must be numbers (seconds).' });
   if (s < 0) return res.status(400).json({ error: 'Start time cannot be negative.' });
   if (e <= s) return res.status(400).json({ error: 'End time must be greater than start time.' });
-  if (e - s > config.maxClipSeconds)
+  const isFullVideo = Boolean(fullVideo) && s === 0;
+  if (!isFullVideo && e - s > config.maxClipSeconds)
     return res
       .status(400)
       .json({ error: `Clips can be at most ${config.maxClipSeconds} seconds long.` });
@@ -56,6 +57,7 @@ router.post('/', createLimiter, (req, res) => {
     end: Math.round(e * 100) / 100,
     quality: q,
     format: fmtId,
+    fullVideo: isFullVideo,
   });
   res.status(202).json({ id: job.id });
 });
@@ -77,7 +79,10 @@ router.get('/:id/download', (req, res) => {
     .replace(/[^\w\s.-]/g, '')
     .trim()
     .slice(0, 80) || 'clip';
-  const filename = `${safeTitle} (${fmt(job.start)}-${fmt(job.end)}).${(FORMATS[job.format] || FORMATS.mp4).ext}`;
+  const ext = (FORMATS[job.format] || FORMATS.mp4).ext;
+  const filename = job.fullVideo
+    ? `${safeTitle}.${ext}`
+    : `${safeTitle} (${fmt(job.start)}-${fmt(job.end)}).${ext}`;
 
   res.setHeader('Cache-Control', 'no-store');
   res.download(job.file, filename, (err) => {

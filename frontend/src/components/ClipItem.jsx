@@ -31,7 +31,9 @@ export default function ClipItem({ clip }) {
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-2xl leading-none text-arcade-text">
-            Clip {clip.number} - {formatTime(clip.start)}
+            {clip.fullVideo
+              ? `Full ${clip.number} · ${formatTime(clip.end)}`
+              : `Clip ${clip.number} - ${formatTime(clip.start)}`}
           </p>
           <p className="mt-1 truncate text-lg leading-none text-arcade-muted">
             {clip.videoTitle || 'YouTube video'}

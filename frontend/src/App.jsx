@@ -17,7 +17,8 @@ export default function App() {
   const [urlError, setUrlError] = useState('');
 
   const [start, setStart] = useState(0);
-  const [end, setEnd] = useState(30);
+  const [end, setEnd] = useState(0);
+  const [apiDuration, setApiDuration] = useState(0);
   const [format, setFormat] = useState('mp4');
   const [quality, setQuality] = useState('best');
   const [heights, setHeights] = useState([]);
@@ -29,10 +30,14 @@ export default function App() {
   const [clipsOpen, setClipsOpen] = useState(false);
   const counter = useRef(0);
   const seekTimer = useRef(null);
+  const userEditedRangeRef = useRef(false);
 
-  const { containerRef, duration, error: playerError, getCurrentTime, previewRange, seekTo } =
+  const { containerRef, duration: playerDuration, error: playerError, getCurrentTime, previewRange, seekTo } =
     useYouTubePlayer(videoId);
 
+  const duration = apiDuration > 0 ? apiDuration : playerDuration;
+  const fullEnd = duration > 0 ? Math.floor(duration) : 0;
+  const isFullVideo = fullEnd > 0 && start === 0 && end >= fullEnd - 1;
   const fmt = getFormat(format);
 
   /* ------------------------------ URL handling ----------------------------- */
@@ -58,15 +63,23 @@ export default function App() {
 
   /* --------------------------- per-video set up ---------------------------- */
 
-  // Default selection once the real duration is known
+  // Reset range state whenever a new video ID is loaded
   useEffect(() => {
-    if (duration > 0) {
+    userEditedRangeRef.current = false;
+    setApiDuration(0);
+    setStart(0);
+    setEnd(0);
+  }, [videoId]);
+
+  // Default selection to full video length (0 -> exact duration) once duration is known
+  useEffect(() => {
+    if (duration > 0 && !userEditedRangeRef.current) {
       setStart(0);
-      setEnd(Math.min(30, Math.floor(duration)));
+      setEnd(Math.floor(duration));
     }
   }, [duration, videoId]);
 
-  // Which resolutions does this video really offer?
+  // Which resolutions (and authoritative duration) does this video offer?
   useEffect(() => {
     if (!videoId) return undefined;
     let cancelled = false;
@@ -74,7 +87,11 @@ export default function App() {
     setHeights([]);
     setQualityLoading(true);
     getFormats(videoId)
-      .then((d) => !cancelled && setHeights(d.heights?.length ? d.heights : FALLBACK_HEIGHTS))
+      .then((d) => {
+        if (cancelled) return;
+        if (d.duration > 0) setApiDuration(d.duration);
+        setHeights(d.heights?.length ? d.heights : FALLBACK_HEIGHTS);
+      })
       .catch(() => !cancelled && setHeights(FALLBACK_HEIGHTS))
       .finally(() => !cancelled && setQualityLoading(false));
     return () => {
@@ -91,19 +108,29 @@ export default function App() {
 
   // From the drag bar
   function handleRange(s, e, which) {
+    userEditedRangeRef.current = true;
     setStart(s);
     setEnd(e);
     queueSeek(which === 'end' ? Math.max(0, e - 1) : s);
   }
 
-  const clampTime = (t) => Math.max(0, duration > 0 ? Math.min(duration, t) : t);
+  const clampTime = (t) => Math.max(0, duration > 0 ? Math.min(Math.floor(duration), t) : t);
   function handleStartChange(v) {
+    userEditedRangeRef.current = true;
     setStart(clampTime(v));
     queueSeek(clampTime(v));
   }
   function handleEndChange(v) {
+    userEditedRangeRef.current = true;
     setEnd(clampTime(v));
     queueSeek(Math.max(0, clampTime(v) - 1));
+  }
+  function handleFullVideo() {
+    if (fullEnd <= 0) return;
+    userEditedRangeRef.current = false;
+    setStart(0);
+    setEnd(fullEnd);
+    queueSeek(0);
   }
   const setStartNow = () => handleStartChange(Math.floor(getCurrentTime()));
   const setEndNow = () => handleEndChange(Math.floor(getCurrentTime()));
@@ -163,6 +190,7 @@ export default function App() {
         videoTitle: null,
         start,
         end,
+        fullVideo: isFullVideo,
         meta,
         status: 'queued',
         progress: 0,
@@ -181,6 +209,7 @@ export default function App() {
         end,
         quality: q,
         format,
+        fullVideo: isFullVideo,
       });
       patchClip(localId, { jobId: id });
       setSubmitting(false);
@@ -235,6 +264,8 @@ export default function App() {
             onEndChange={handleEndChange}
             onSetStartNow={setStartNow}
             onSetEndNow={setEndNow}
+            onFullVideo={handleFullVideo}
+            isFullVideo={isFullVideo}
             getCurrentTime={getCurrentTime}
             format={format}
             onFormatChange={setFormat}

@@ -17,7 +17,8 @@ router.get('/:id/formats', limiter, async (req, res) => {
   const id = req.params.id;
   if (!/^[\w-]{11}$/.test(id)) return res.status(400).json({ error: 'Invalid video ID.' });
   try {
-    const info = await getVideoInfo(`https://www.youtube.com/watch?v=${id}`);
+    const refresh = req.query.refresh === '1';
+    const info = await getVideoInfo(`https://www.youtube.com/watch?v=${id}`, { refresh });
     res.json({ title: info.title, duration: info.duration, heights: info.heights });
   } catch (err) {
     const known = err instanceof ClipError;

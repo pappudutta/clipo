@@ -18,11 +18,11 @@ async function request(path, options) {
 }
 
 /** quality: 'best' or a max height in px. format: a key from lib/formats.js */
-export function createClip({ url, start, end, quality, format }) {
+export function createClip({ url, start, end, quality, format, fullVideo }) {
   return request('/api/clips', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url, start, end, quality, format }),
+    body: JSON.stringify({ url, start, end, quality, format, fullVideo: Boolean(fullVideo) }),
   });
 }
 

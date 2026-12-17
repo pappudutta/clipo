@@ -1,4 +1,4 @@
-import { Eye, Loader2, Scissors, TriangleAlert } from 'lucide-react';
+import { Eye, Loader2, Maximize2, Scissors, TriangleAlert } from 'lucide-react';
 import RangeSlider from './RangeSlider.jsx';
 import TimeField from './TimeField.jsx';
 import PixelSelect from './PixelSelect.jsx';
@@ -15,6 +15,8 @@ export default function PlayerPanel({
   onEndChange,
   onSetStartNow,
   onSetEndNow,
+  onFullVideo,
+  isFullVideo,
   getCurrentTime,
   format,
   onFormatChange,
@@ -120,12 +122,22 @@ export default function PlayerPanel({
             <span className="hidden sm:inline">Preview</span>
           </button>
           <button
+            type="button"
+            onClick={onFullVideo}
+            disabled={duration <= 0 || isFullVideo}
+            title="Select full video length"
+            className="flex h-12 items-center justify-center gap-2 border-2 border-ink-500 px-3 font-pixel text-[10px] uppercase text-arcade-text shadow-pixel-sm transition hover:border-arcade-cyan hover:text-arcade-cyan active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Maximize2 size={16} />
+            <span className="hidden sm:inline">Full</span>
+          </button>
+          <button
             onClick={onSubmit}
-            disabled={submitting}
+            disabled={submitting || invalid}
             className="flex h-12 flex-1 items-center justify-center gap-2 border-2 border-black bg-arcade-yellow px-4 font-pixel text-[10px] uppercase text-ink-900 shadow-pixel-yellow transition hover:brightness-110 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? <Loader2 size={16} className="animate-spin" /> : <Scissors size={16} />}
-            Save &amp; Compile
+            {isFullVideo ? 'Download Full' : 'Save & Compile'}
           </button>
         </div>
 

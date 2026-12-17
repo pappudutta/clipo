@@ -213,10 +213,10 @@ function baseArgs() {
 const infoCache = new Map();
 const INFO_TTL_MS = 10 * 60 * 1000;
 
-async function getVideoInfo(videoUrl) {
+async function getVideoInfo(videoUrl, { refresh = false } = {}) {
   const hit = infoCache.get(videoUrl);
 
-  if (hit && Date.now() - hit.at < INFO_TTL_MS) {
+  if (!refresh && hit && Date.now() - hit.at < INFO_TTL_MS) {
     return hit.data;
   }
 
@@ -267,10 +267,12 @@ async function getVideoInfo(videoUrl) {
       heights,
     };
 
-    infoCache.set(videoUrl, {
-      at: Date.now(),
-      data,
-    });
+    if (heights.length > 0 || data.duration > 0) {
+      infoCache.set(videoUrl, {
+        at: Date.now(),
+        data,
+      });
+    }
 
     return data;
   } catch {
@@ -305,6 +307,7 @@ function createJob({
   end,
   quality = 0,
   format = 'mp4',
+  fullVideo = false,
 }) {
   const id = crypto.randomUUID();
 
@@ -316,6 +319,7 @@ function createJob({
     end,
     quality,
     format,
+    fullVideo: Boolean(fullVideo),
     status: 'queued',
     progress: 0,
     title: null,
@@ -473,15 +477,28 @@ async function processJob(job) {
     }
   };
 
+  const isFullVideo =
+    job.fullVideo ||
+    (job.start <= 0.5 &&
+      info.duration > 0 &&
+      job.end >= Math.floor(info.duration) - 1);
+
+  if (isFullVideo) {
+    job.fullVideo = true;
+  }
+
   const args = [
     ...baseArgs(),
     '--newline',
-    '--download-sections',
-    `*${job.start}-${job.end}`,
-
-    ...(config.accurateCuts && !spec.audio
-      ? ['--force-keyframes-at-cuts']
-      : []),
+    ...(isFullVideo
+      ? []
+      : [
+          '--download-sections',
+          `*${job.start}-${job.end}`,
+          ...(config.accurateCuts && !spec.audio
+            ? ['--force-keyframes-at-cuts']
+            : []),
+        ]),
 
     ...formatArgs(
       job.format,
