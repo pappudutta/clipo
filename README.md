@@ -27,9 +27,9 @@ It runs on your own computer. The browser interface is built with **React + Vite
 
 ## Features
 
-- Paste a YouTube video URL and load its preview.
+- Paste a YouTube video or Shorts URL and load its preview.
 - Preview the video in the browser.
-- Choose a clip's start and end points using the timeline and time controls.
+- Default to full-video length automatically, or choose a custom start and end time using the timeline and time controls (with a **Full** button to reset to full length).
 - Preview the selected time range before processing.
 - Choose an available video resolution.
 - Export video as MP4, MP4 (H.264), WebM, or MKV.
@@ -206,6 +206,22 @@ If the commands finish without errors, the installation is complete.
 
 ## Start Clipo
 
+### Option 1: One-Click Launcher (Windows)
+
+Once Node.js, Python, yt-dlp, FFmpeg, and Deno are installed, double-click **`Clipo.bat`** in the project folder.
+
+`Clipo.bat` runs `scripts/launch-clipo.ps1`, which:
+
+1. Installs dependencies and builds the frontend automatically if they are missing.
+2. Starts the local backend (`node backend\src\server.js`) minimized in the taskbar as **Clipo Server** on port `5000` (or reuses it if already running).
+3. Opens [http://localhost:5000](http://localhost:5000) in a standalone Chrome or Microsoft Edge app window (falling back to your default browser).
+
+To create a Desktop shortcut on Windows: right-click **`Clipo.bat`** → **Show more options** → **Send to** → **Desktop (create shortcut)**.
+
+To stop Clipo later, close the minimized **Clipo Server** window in your taskbar.
+
+### Option 2: Run in development mode (PowerShell)
+
 In the project root, run:
 
 ```powershell
@@ -243,20 +259,19 @@ Then open [http://localhost:5173](http://localhost:5173).
 
 ## How to use Clipo
 
-1. Start Clipo using the instructions above.
-2. Open [http://localhost:5173](http://localhost:5173) in your browser.
-3. Copy the URL of a video you are authorized to use.
-4. Paste the URL into Clipo.
-5. Wait for the video preview and available quality options to load.
-6. Select the start and end points of the section you want.
-7. Use the preview controls to check the selected section.
-8. Choose the output format and, for video formats, an available quality.
-9. Start processing.
-10. Wait for the progress indicator to finish, then download the completed clip.
+1. Start Clipo using **`Clipo.bat`** (opens [http://localhost:5000](http://localhost:5000)) or `npm run dev` (opens [http://localhost:5173](http://localhost:5173)).
+2. Copy the URL of a YouTube video or Short you are authorized to use.
+3. Paste the URL into Clipo.
+4. Wait for the video preview, duration, and available quality options to load.
+5. By default, Clipo selects the **full video length** (`00:00` to the end) for **Download Full**; adjust the slider or time inputs to cut a shorter clip (**Save & Compile**), or click **Full** to reset back to the full length.
+6. Use the preview controls to check the selected section.
+7. Choose the output format and, for video formats, an available quality.
+8. Start processing.
+9. Wait for the progress indicator to finish, then download the completed file.
 
 **Tips:**
 - The end time must be later than the start time.
-- The default maximum clip duration is 10 minutes. You can change this with `MAX_CLIP_SECONDS`.
+- Full-video downloads (`00:00` to full length) download directly without section cutting; partial clips default to a 10-minute maximum (`MAX_CLIP_SECONDS`).
 - Available resolutions depend on the source video.
 - Live streams cannot be clipped while they are live.
 - Some videos may be unavailable because of privacy, age, regional restrictions, authentication requirements, or YouTube-side limitations.
@@ -420,6 +435,9 @@ clipo/
 │   │   └── lib/
 │   ├── index.html
 │   └── package.json
+├── scripts/
+│   └── launch-clipo.ps1
+├── Clipo.bat
 ├── package.json
 ├── package-lock.json
 ├── .gitignore
