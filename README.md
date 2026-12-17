@@ -208,7 +208,9 @@ If the commands finish without errors, the installation is complete.
 
 ### Option 1: One-Click Launcher (Windows)
 
-Once Node.js, Python, yt-dlp, FFmpeg, and Deno are installed, double-click **`Clipo.bat`** in the project folder.
+Once Node.js, Python, yt-dlp, FFmpeg, and Deno are installed, double-click **`Clipo.bat`** (or **`Clipo.lnk`** for the custom Clipo icon) in the project folder.
+
+*(Note: Windows `.bat` files cannot store embedded icons directly, so `scripts/create-shortcut.ps1` creates a `Clipo.lnk` shortcut using `assets/clipo.ico`.)*
 
 `Clipo.bat` runs `scripts/launch-clipo.ps1`, which:
 
@@ -216,7 +218,11 @@ Once Node.js, Python, yt-dlp, FFmpeg, and Deno are installed, double-click **`Cl
 2. Starts the local backend (`node backend\src\server.js`) minimized in the taskbar as **Clipo Server** on port `5000` (or reuses it if already running).
 3. Opens [http://localhost:5000](http://localhost:5000) in a standalone Chrome or Microsoft Edge app window (falling back to your default browser).
 
-To create a Desktop shortcut on Windows: right-click **`Clipo.bat`** → **Show more options** → **Send to** → **Desktop (create shortcut)**.
+To create a Desktop shortcut with the Clipo icon, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\create-shortcut.ps1 -Desktop
+```
 
 To stop Clipo later, close the minimized **Clipo Server** window in your taskbar.
 
@@ -435,7 +441,10 @@ clipo/
 │   │   └── lib/
 │   ├── index.html
 │   └── package.json
+├── assets/
+│   └── clipo.ico
 ├── scripts/
+│   ├── create-shortcut.ps1
 │   └── launch-clipo.ps1
 ├── Clipo.bat
 ├── package.json

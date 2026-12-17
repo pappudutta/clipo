@@ -74,6 +74,13 @@ if (-not (Test-ClipoHealth)) {
   }
 }
 
+# Ensure a Clipo.lnk shortcut with the Clipo icon exists in the repo folder
+$localShortcut = Join-Path $root 'Clipo.lnk'
+$createShortcutScript = Join-Path $PSScriptRoot 'create-shortcut.ps1'
+if ((-not (Test-Path $localShortcut)) -and (Test-Path $createShortcutScript)) {
+  & $createShortcutScript | Out-Null
+}
+
 # Open Clipo in a standalone browser app window (falls back to default browser)
 $browser = Find-AppBrowser
 if ($browser) {
